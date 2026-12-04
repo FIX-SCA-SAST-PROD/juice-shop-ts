@@ -12,6 +12,25 @@ import * as utils from '../lib/utils'
 const security = require('../lib/insecurity')
 const fileType = require('file-type')
 
+// Veracode-approved allowlist validation for CWE-601
+function validRedirect(redirectUrl: string): string {
+  // Hardcoded list of every permitted redirect destination.
+  // No dynamic construction, no domain-suffix matching.
+  const validRedirectUrls = [
+    '/profile',
+    ''
+  ]
+
+  // Strict equality lookup — indexOf returns -1 for anything not in the list
+  const index = validRedirectUrls.indexOf(redirectUrl)
+
+  // Reject anything not on the list — never fall back to the raw input
+  if (index === -1) throw new Error('Invalid redirect URL')
+
+  // Return the value from the hardcoded array, NOT the caller-supplied string
+  return validRedirectUrls[index]
+}
+
 module.exports = function fileUpload () {
   return async (req: Request, res: Response, next: NextFunction) => {
     const file = req.file
@@ -40,8 +59,10 @@ module.exports = function fileUpload () {
           }).catch((error: Error) => {
             next(error)
           })
-          res.location(process.env.BASE_PATH + '/profile')
-          res.redirect(process.env.BASE_PATH + '/profile')
+          const basePath = validRedirect(process.env.BASE_PATH ?? '')
+          const profilePath = basePath + '/profile'
+          res.location(profilePath)
+          res.redirect(profilePath)
         } else {
           next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))
         }

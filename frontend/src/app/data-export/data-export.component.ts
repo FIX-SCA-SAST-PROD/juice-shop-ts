@@ -31,6 +31,12 @@ export class DataExportComponent implements OnInit {
     this.dataRequest = {}
   }
 
+  vcEncodeHtml (str: string): string {
+    const div = document.createElement('div')
+    div.textContent = str
+    return div.innerHTML
+  }
+
   needCaptcha () {
     const nowTime = new Date()
     const timeOfCaptcha = localStorage.getItem('lstdtxprt') ? new Date(JSON.parse(String(localStorage.getItem('lstdtxprt')))) : new Date(0)
@@ -55,7 +61,7 @@ export class DataExportComponent implements OnInit {
       this.error = null
       this.confirmation = data.confirmation
       this.userData = data.userData
-      window.open('', '_blank', 'width=500')?.document.write(this.userData)
+      window.open('', '_blank', 'width=500')?.document.write(this.vcEncodeHtml(this.userData))
       this.lastSuccessfulTry = new Date()
       localStorage.setItem('lstdtxprt', JSON.stringify(this.lastSuccessfulTry))
       this.ngOnInit()

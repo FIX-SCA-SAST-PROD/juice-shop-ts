@@ -32,8 +32,15 @@ const setStatusCode = (error: any) => {
 
 export const retrieveCodeSnippet = async (challengeKey: string) => {
   const codeChallenges = await getCodeChallenges()
-  if (codeChallenges.has(challengeKey)) {
-    return codeChallenges.get(challengeKey) ?? null
+  // Validate challengeKey against allowlist
+  const allowedKeys = [...codeChallenges.keys()]
+  const safeKeyIndex = allowedKeys.indexOf(challengeKey)
+  if (safeKeyIndex === -1) {
+    return null
+  }
+  const safeKey = allowedKeys.at(safeKeyIndex)
+  if (codeChallenges.has(safeKey)) {
+    return codeChallenges.get(safeKey) ?? null
   }
   return null
 }
@@ -90,18 +97,25 @@ exports.checkVulnLines = () => async (req: Request<Record<string, unknown>, Reco
   const selectedLines: number[] = req.body.selectedLines
   const verdict = getVerdict(vulnLines, neutralLines, selectedLines)
   let hint
-  if (fs.existsSync('./data/static/codefixes/' + key + '.info.yml')) {
-    const codingChallengeInfos = yaml.load(fs.readFileSync('./data/static/codefixes/' + key + '.info.yml', 'utf8'))
-    if (codingChallengeInfos?.hints) {
-      if (accuracy.getFindItAttempts(key) > codingChallengeInfos.hints.length) {
-        if (vulnLines.length === 1) {
-          hint = res.__('Line {{vulnLine}} is responsible for this vulnerability or security flaw. Select it and submit to proceed.', { vulnLine: vulnLines[0].toString() })
+  // Validate key against allowlist before using in file path
+  const codeChallenges = await getCodeChallenges()
+  const allowedKeys = [...codeChallenges.keys()]
+  const safeKeyIndex = allowedKeys.indexOf(key)
+  if (safeKeyIndex !== -1) {
+    const safeKey = allowedKeys.at(safeKeyIndex)
+    if (fs.existsSync('./data/static/codefixes/' + safeKey + '.info.yml')) {
+      const codingChallengeInfos = yaml.load(fs.readFileSync('./data/static/codefixes/' + safeKey + '.info.yml', 'utf8'))
+      if (codingChallengeInfos?.hints) {
+        if (accuracy.getFindItAttempts(key) > codingChallengeInfos.hints.length) {
+          if (vulnLines.length === 1) {
+            hint = res.__('Line {{vulnLine}} is responsible for this vulnerability or security flaw. Select it and submit to proceed.', { vulnLine: vulnLines[0].toString() })
+          } else {
+            hint = res.__('Lines {{vulnLines}} are responsible for this vulnerability or security flaw. Select them and submit to proceed.', { vulnLines: vulnLines.toString() })
+          }
         } else {
-          hint = res.__('Lines {{vulnLines}} are responsible for this vulnerability or security flaw. Select them and submit to proceed.', { vulnLines: vulnLines.toString() })
+          const nextHint = codingChallengeInfos.hints[accuracy.getFindItAttempts(key) - 1] // -1 prevents after first attempt
+          if (nextHint) hint = res.__(nextHint)
         }
-      } else {
-        const nextHint = codingChallengeInfos.hints[accuracy.getFindItAttempts(key) - 1] // -1 prevents after first attempt
-        if (nextHint) hint = res.__(nextHint)
       }
     }
   }
