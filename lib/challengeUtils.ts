@@ -82,7 +82,7 @@ export const findChallengeByName = (challengeName: string) => {
       }
     }
   }
-  logger.warn('Missing challenge with name: ' + challengeName)
+  logger.warn('Missing challenge with name: ' + JSON.stringify(challengeName))
 }
 
 export const findChallengeById = (challengeId: number) => {

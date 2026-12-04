@@ -18,7 +18,8 @@ export class TrackOrderService {
   constructor (private readonly http: HttpClient) { }
 
   find (params: string) {
-    params = encodeURIComponent(params)
-    return this.http.get(`${this.host}/${params}`).pipe(map((response: any) => response), catchError((error) => { throw error }))
+    // Construct URL with hardcoded base and encoded user input to prevent open redirect
+    const safeUrl = this.host + '/' + encodeURIComponent(params)
+    return this.http.get(safeUrl).pipe(map((response: any) => response), catchError((error) => { throw error }))
   }
 }

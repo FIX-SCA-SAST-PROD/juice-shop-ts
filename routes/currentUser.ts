@@ -10,6 +10,35 @@ const security = require('../lib/insecurity')
 const cache = require('../data/datacache')
 const challenges = cache.challenges
 
+function validCallback(callbackName: string | undefined): string {
+  // Hardcoded list of permitted JSONP callback names
+  const validCallbacks = [
+    'callback',
+    'jsonpCallback',
+    'cb',
+    'jQuery',
+    'angular.callbacks._0',
+    'angular.callbacks._1',
+    'angular.callbacks._2',
+    'angular.callbacks._3',
+    'angular.callbacks._4',
+    'angular.callbacks._5',
+    'angular.callbacks._6',
+    'angular.callbacks._7',
+    'angular.callbacks._8',
+    'angular.callbacks._9'
+  ]
+
+  // Strict equality lookup
+  const index = validCallbacks.indexOf(callbackName as string)
+
+  // Reject anything not on the list
+  if (index === -1) throw new Error('Invalid callback name')
+
+  // Return the value from the hardcoded array
+  return validCallbacks[index]
+}
+
 module.exports = function retrieveLoggedInUser () {
   return (req: Request, res: Response) => {
     let user
@@ -24,8 +53,13 @@ module.exports = function retrieveLoggedInUser () {
       if (req.query.callback === undefined) {
         res.json(response)
       } else {
-        challengeUtils.solveIf(challenges.emailLeakChallenge, () => { return true })
-        res.jsonp(response)
+        try {
+          validCallback(req.query.callback as string)
+          challengeUtils.solveIf(challenges.emailLeakChallenge, () => { return true })
+          res.jsonp(response)
+        } catch (err) {
+          res.status(400).json({ error: 'Invalid callback parameter' })
+        }
       }
     }
   }

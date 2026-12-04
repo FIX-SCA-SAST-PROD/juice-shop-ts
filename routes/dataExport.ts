@@ -52,8 +52,9 @@ module.exports = function dataExport () {
 
       const memories = await MemoryModel.findAll({ where: { UserId: req.body.UserId } })
       memories.forEach((memory: MemoryModel) => {
+        // Use relative URL to avoid open redirect vulnerability from user-controllable req.protocol and req.get('host')
         userData.memories.push({
-          imageUrl: req.protocol + '://' + req.get('host') + '/' + memory.imagePath,
+          imageUrl: '/' + memory.imagePath,
           caption: memory.caption
         })
       })

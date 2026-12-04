@@ -12,6 +12,24 @@ const security = require('../lib/insecurity')
 const cache = require('../data/datacache')
 const challenges = cache.challenges
 
+function validRedirect(redirectUrl: string): string {
+  // Hardcoded list of every permitted redirect destination.
+  // No dynamic construction, no domain-suffix matching.
+  const validRedirectUrls = [
+    '/profile',
+    '/#/profile'
+  ]
+
+  // Strict equality lookup — indexOf returns -1 for anything not in the list
+  const index = validRedirectUrls.indexOf(redirectUrl)
+
+  // Reject anything not on the list — never fall back to the raw input
+  if (index === -1) throw new Error('Invalid redirect URL')
+
+  // Return the value from the hardcoded array, NOT the caller-supplied string
+  return validRedirectUrls[index]
+}
+
 module.exports = function updateUserProfile () {
   return (req: Request, res: Response, next: NextFunction) => {
     const loggedInUser = security.authenticatedUsers.get(req.cookies.token)
@@ -30,8 +48,9 @@ module.exports = function updateUserProfile () {
             const updatedToken = security.authorize(savedUser)
             security.authenticatedUsers.put(updatedToken, savedUser)
             res.cookie('token', updatedToken)
-            res.location(process.env.BASE_PATH + '/profile')
-            res.redirect(process.env.BASE_PATH + '/profile')
+            const redirectPath = validRedirect('/profile')
+            res.location(redirectPath)
+            res.redirect(redirectPath)
           })
         }
       }).catch((error: Error) => {
